@@ -1,108 +1,173 @@
-
 # Knowledge Base / Support Docs API
 
-## Project Overview
+## 1. Project Overview
 
-A Knowledge Base API project developed as part of Phase 2, Week 1.
+The Knowledge Base / Support Docs API is a database project developed as part of Phase 2, Week 1.
 
-The project uses Python and PostgreSQL to store and manage users, documents, categories, and tags.
+It uses PostgreSQL to store and organize users, documents, categories, and tags. The database is designed as the foundation for a REST API that will be developed in the following weeks using Django.
 
-## Technologies
+## 2. Technologies
 
 - Python 3.14
 - PostgreSQL 18
-- psycopg (PostgreSQL driver)
+- psycopg
 - python-dotenv
-- uv (Python package and project manager)
+- uv
 
-## Project Structure
+## 3. Project Structure
 
 ```text
-week-1-knowledge-base/
-├── database/
-├── scripts/
-│   └── connect_db.py
-├── docs/
-├── .env.example
-├── .gitignore
-├── pyproject.toml
-└── uv.lock
+Akiba_phase2/
+└── week-1-knowledge-base/
+    ├── database/
+    │   ├── schema.sql
+    │   ├── seed.sql
+    │   ├── queries.sql
+    │   └── indexes.sql
+    ├── scripts/
+    │   └── connect_db.py
+    ├── docs/
+    │   └── erd.md
+    ├── .env.example
+    ├── .gitignore
+    ├── pyproject.toml
+    ├── uv.lock
+    └── README.md
 ```
 
-## Setup Instructions
+## 4. Setup Instructions
 
-### 1. Clone the repository
+### Prerequisites
 
-```powershell
-git clone https://github.com/BamlakChernet/Akiba.git
+Install the following:
+
+- Python
+- PostgreSQL
+- uv
+- Git
+
+### Step 1: Clone the repository
+
+```bash
+git clone https://github.com/BamlakChernet/Akiba_phase2.git
 ```
 
-### 2. Navigate to the project
+### Step 2: Navigate to the project
 
-```powershell
-cd Akiba/phase-2/week-1-knowledge-base
+```bash
+cd Akiba_phase2/week-1-knowledge-base
 ```
 
-### 3. Install dependencies
+### Step 3: Install dependencies
 
-```powershell
+```bash
 uv sync
 ```
 
-### 4. Configure environment variables
+This creates the virtual environment and installs the required Python packages.
 
-Copy `.env.example` to `.env`:
+### Step 4: Configure environment variables
+
+Create a `.env` file from the example:
 
 ```powershell
 Copy-Item .env.example .env
 ```
 
-Update `.env` with your PostgreSQL credentials.
+Update `.env` with your PostgreSQL credentials:
 
-### 5. Run the database connection test
-
-```powershell
-uv run python scripts/connect_db.py
+```env
+DB_HOST=localhost
+DB_PORT=5432
+DB_NAME=knowledge_base
+DB_USER=postgres
+DB_PASSWORD=your_password_here
 ```
 
-## Database Configuration
+Never commit your actual `.env` file or database password.
 
-The project uses a local PostgreSQL database named `knowledge_base`.
+## 5. Database Setup
 
-Default connection settings:
+### Step 1: Create the database
 
-- Host: localhost
-- Port: 5432
-- Database: knowledge_base
-- User: postgres
+Open PostgreSQL using:
 
-The actual database password is stored privately in `.env`.
+```bash
+psql -U postgres -d postgres
+```
 
-## Week 1: Database Design and Analysis
+Create the database:
 
-### 1. Database Overview
+```sql
+CREATE DATABASE knowledge_base;
+```
 
-The Knowledge Base system uses PostgreSQL to store users, documentation, categories, and tags.
+Exit PostgreSQL:
 
-### 2. Database Tables
+```sql
+\q
+```
+
+### Step 2: Create the tables
+
+From the project directory, run:
+
+```bash
+psql -U postgres -d knowledge_base -f database/schema.sql
+```
+
+### Step 3: Insert sample data
+
+```bash
+psql -U postgres -d knowledge_base -f database/seed.sql
+```
+
+### Step 4: Create database indexes
+
+```bash
+psql -U postgres -d knowledge_base -f database/indexes.sql
+```
+
+## 6. Database Design
 
 The database contains five tables:
 
-- **users:** Stores user information, email, password hash, and role.
-- **categories:** Stores document categories.
-- **documents:** Stores document content, title, status, author, and category.
-- **tags:** Stores reusable document tags.
-- **document_tags:** Junction table implementing the many-to-many relationship between documents and tags.
+| Table | Description |
+|---|---|
+| users | Stores user information, email, password hash, and role. |
+| categories | Stores document categories. |
+| documents | Stores document content, title, status, author, and category. |
+| tags | Stores reusable document tags. |
+| document_tags | Junction table implementing the many-to-many relationship between documents and tags. |
 
-### 3. Relationships
+### Relationships
 
-- One user can create many documents (1:N).
-- One category can contain many documents (1:N).
-- One document can have many tags, and one tag can belong to many documents (M:N).
+- One user can create many documents (one-to-many).
+- One category can contain many documents (one-to-many).
+- One document can have many tags.
+- One tag can belong to many documents (many-to-many).
 
-The ERD is available in `docs/erd.md`.
+The `document_tags` table manages the many-to-many relationship.
 
-### 4. Sample Data
+### Normalization
+
+The database follows Third Normal Form (3NF):
+
+- Each table has a primary key.
+- Each column stores an individual attribute.
+- User, category, and tag information is stored separately.
+- Relationships are maintained using foreign keys.
+- The junction table prevents duplication when associating documents with tags.
+
+### Entity Relationship Diagram
+
+The ERD source is available in:
+
+`docs/erd.md`
+
+It describes all five tables, their columns, keys, relationships, and cardinalities.
+
+## 7. Sample Data
 
 The database contains:
 
@@ -114,53 +179,150 @@ The database contains:
 | Documents | 20 |
 | Document Tags | 26 |
 
-### 5. Analytical Queries
+## 8. Analytical SQL Queries
 
 The `database/queries.sql` file contains five analytical queries:
 
 1. Count documents created by each user.
 2. Count documents in each category.
 3. Find the most frequently used tags.
-4. Find users who created more than three documents using HAVING.
+4. Find users who created more than three documents using `HAVING`.
 5. Count published and draft documents in each category.
 
-These queries use JOIN, aggregate functions, GROUP BY, and HAVING.
+These queries use JOIN operations, aggregate functions, GROUP BY, and HAVING.
 
-### 6. Indexing and Performance Analysis
+To execute the queries:
+
+```bash
+psql -U postgres -d knowledge_base -f database/queries.sql
+```
+
+## 9. Indexing and Performance Analysis
 
 The following indexes were created:
 
 | Index | Purpose |
 |---|---|
-| idx_documents_author_id | Speeds up searching documents by author |
-| idx_documents_category_id | Speeds up searching documents by category |
-| idx_documents_status | Helps filter documents by status |
-| idx_document_tags_tag_id | Speeds up searching documents by tag |
+| idx_documents_author_id | Speeds up searching documents by author. |
+| idx_documents_category_id | Speeds up searching documents by category. |
+| idx_documents_status | Helps filter documents by status. |
+| idx_document_tags_tag_id | Speeds up searching documents associated with a tag. |
 
-**EXPLAIN ANALYZE comparison**
-
-The query used for testing was:
+### Query selected for analysis
 
 ```sql
 EXPLAIN ANALYZE
-SELECT * FROM documents WHERE author_id = 1;
+SELECT *
+FROM documents
+WHERE author_id = 1;
 ```
 
-Before and after creating the indexes, PostgreSQL selected a Sequential Scan.
+### Before and after indexing
 
-This is expected because the database contains only 20 documents. For such a small table, scanning all rows can be faster than using an index.
+Before adding the indexes, PostgreSQL used a Sequential Scan to retrieve matching documents.
+
+After adding the indexes, PostgreSQL continued to use a Sequential Scan.
+
+This is expected because the documents table contains only 20 records. For a small table, scanning all rows can be more efficient than using an index.
 
 The measured execution time after indexing was approximately 0.030 ms.
 
-With a larger dataset, the indexes may become more beneficial.
+The indexes are intended to improve performance as the database grows. However, the test did not demonstrate a faster execution plan for this small dataset.
 
-### 7. Project Files
+Execution times and query plans may vary depending on the machine and database statistics.
+
+## 10. Python and PostgreSQL Connection
+
+The Python script is located at:
+
+`scripts/connect_db.py`
+
+It performs the following operations:
+
+- Reads database configuration from `.env`.
+- Connects to PostgreSQL using psycopg.
+- Reads the analytical queries from `database/queries.sql`.
+- Executes all five queries.
+- Displays column names and query results.
+- Handles database and file operation errors.
+- Closes the database connection properly.
+
+Run the script using:
+
+```bash
+uv run python scripts/connect_db.py
+```
+
+## 11. Project Files
 
 - `database/schema.sql` – Database table definitions and constraints.
 - `database/seed.sql` – Sample data.
 - `database/queries.sql` – Analytical SQL queries.
 - `database/indexes.sql` – Database indexes.
 - `docs/erd.md` – Entity Relationship Diagram source.
-- `scripts/connect_db.py` – Python database connection script.
+- `scripts/connect_db.py` – Python database connection and query execution script.
 - `.env.example` – Example environment configuration.
+- `README.md` – Project documentation.
+## 12. Detailed EXPLAIN ANALYZE Results
 
+### Query selected for analysis
+
+The following query was selected to analyze database performance when retrieving documents by author:
+
+```sql
+EXPLAIN ANALYZE
+SELECT *
+FROM documents
+WHERE author_id = 1;
+```
+
+### Before creating the index
+
+The index `idx_documents_author_id` was dropped before running the test.
+
+Execution plan:
+
+```text
+Seq Scan on documents
+(cost=0.00..1.25 rows=1 width=1006)
+(actual time=0.031..0.033 rows=6.00 loops=1)
+
+Filter: (author_id = 1)
+Rows Removed by Filter: 14
+Buffers: shared hit=1
+```
+
+### After creating the index
+
+The following index was created:
+
+```sql
+CREATE INDEX idx_documents_author_id
+ON documents(author_id);
+```
+
+Execution plan:
+
+```text
+Seq Scan on documents
+(cost=0.00..1.25 rows=1 width=1006)
+(actual time=0.016..0.019 rows=6.00 loops=1)
+
+Filter: (author_id = 1)
+Rows Removed by Filter: 14
+Buffers: shared hit=1
+```
+
+### Comparison and conclusion
+
+PostgreSQL continued using a Sequential Scan after the index was created.
+
+This is expected because the documents table contains only 20 records. For a small table, scanning all rows can be more efficient than using an index.
+
+Although the measured execution time was lower in the second test, this difference does not prove that the index improved performance because execution times can fluctuate between runs.
+
+The index remains useful for potential future growth when the database contains more documents.
+
+## 13. Conclusion
+
+This project establishes the relational database foundation for the Knowledge Base / Support Docs API. It demonstrates database design, normalization, SQL queries, indexing, sample data management, and Python connectivity with PostgreSQL.

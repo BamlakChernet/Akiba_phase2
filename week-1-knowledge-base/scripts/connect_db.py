@@ -1,12 +1,14 @@
 
 import os
+from pathlib import Path
+
 import psycopg
 from dotenv import load_dotenv
 
-# Load database settings from the .env file
-load_dotenv()
+# Load environment variables
+PROJECT_ROOT = Path(__file__).resolve().parents[1]
+load_dotenv(PROJECT_ROOT / ".env")
 
-# Read database configuration
 DB_HOST = os.getenv("DB_HOST")
 DB_PORT = os.getenv("DB_PORT")
 DB_NAME = os.getenv("DB_NAME")
@@ -18,7 +20,7 @@ def connect_to_database():
     connection = None
 
     try:
-        # Connect Python to PostgreSQL
+        # Connect to PostgreSQL
         connection = psycopg.connect(
             host=DB_HOST,
             port=DB_PORT,
@@ -28,22 +30,46 @@ def connect_to_database():
         )
 
         print("Successfully connected to PostgreSQL!")
+        print("Database:", DB_NAME)
 
-        # Execute a test SQL query
+        # Read analytical SQL queries
+        queries_file = PROJECT_ROOT / "database" / "queries.sql"
+        sql_content = queries_file.read_text(encoding="utf-8")
+
+        # Execute each SQL query separately
+        queries = [
+            query.strip()
+            for query in sql_content.split(";")
+            if query.strip() and not query.strip().startswith("--")
+        ]
+
         with connection.cursor() as cursor:
-            cursor.execute("SELECT current_database(), current_user;")
-            result = cursor.fetchone()
+            for index, query in enumerate(queries, start=1):
+                print(f"\n========== QUERY {index} ==========")
 
-            print("Database:", result[0])
-            print("User:", result[1])
+                cursor.execute(query)
 
-    except psycopg.Error as error:
-        print("Database connection failed:", error)
+                if cursor.description:
+                    columns = [column.name for column in cursor.description]
+                    rows = cursor.fetchall()
+
+                    print(" | ".join(columns))
+                    print("-" * 60)
+
+                    for row in rows:
+                        print(" | ".join(str(value) for value in row))
+
+                    print(f"\nTotal rows: {len(rows)}")
+
+        print("\nAll analytical queries executed successfully!")
+
+    except (psycopg.Error, OSError) as error:
+        print("Database or file operation failed:", error)
 
     finally:
         if connection is not None:
             connection.close()
-            print("Database connection closed.")
+            print("\nDatabase connection closed.")
 
 
 if __name__ == "__main__":
